@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Ride Hailing App Demo</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h2 { color: #333; }
+    button { margin: 5px; padding: 8px 12px; }
+    .log { margin-top: 20px; padding: 10px; border: 1px solid #ccc; background: #f9f9f9; height: 200px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <h2>Ride Hailing App (Observer + Strategy + Command)</h2>
+
+  <div>
+    <h3>Observer Pattern (Driver Notifications)</h3>
+    <button onclick="rideRequest()">Request Ride</button>
+    <button onclick="driverAccept()">Driver Accepts</button>
+    <button onclick="driverCancel()">Driver Cancels</button>
+  </div>
+
+  <div>
+    <h3>Strategy Pattern (Fare Calculation)</h3>
+    <select id="fareStrategy">
+      <option value="normal">Normal Fare</option>
+      <option value="surge">Surge Pricing</option>
+      <option value="discount">Discount Fare</option>
+    </select>
+    <button onclick="calculateFare()">Calculate Fare</button>
+  </div>
+
+  <div>
+    <h3>Command Pattern (Ride Operations)</h3>
+    <button onclick="executeCommand('book')">Book Ride</button>
+    <button onclick="executeCommand('cancel')">Cancel Ride</button>
+    <button onclick="executeCommand('rate')">Rate Ride</button>
+  </div>
+
+  <div class="log" id="log"></div>
+
+  <script>
+    function log(message) {
+      const logDiv = document.getElementById("log");
+      logDiv.innerHTML += message + "<br>";
+      logDiv.scrollTop = logDiv.scrollHeight;
+    }
+
+    // Observer Pattern
+    class RideRequest { constructor() { this.observers = []; } addObserver(o) { this.observers.push(o); } notify(e) { this.observers.forEach(o => o.update(e)); } }
+    class Rider { update(e) { log("Rider notified: " + e); } }
+    const ride = new RideRequest(); const rider = new Rider(); ride.addObserver(rider);
+    function rideRequest() { log("Ride requested... waiting for driver"); }
+    function driverAccept() { ride.notify("Driver accepted the ride"); }
+    function driverCancel() { ride.notify("Driver canceled the ride"); }
+
+    // Strategy Pattern
+    class FareStrategy { calculate(base) { return base; } }
+    class NormalFare extends FareStrategy { calculate(base) { return base; } }
+    class SurgeFare extends FareStrategy { calculate(base) { return base * 2; } }
+    class DiscountFare extends FareStrategy { calculate(base) { return base * 0.8; } }
+    function calculateFare() {
+      const baseFare = 100;
+      const type = document.getElementById("fareStrategy").value;
+      let strategy = type === "surge" ? new SurgeFare() : type === "discount" ? new DiscountFare() : new NormalFare();
+      log("Fare calculated: ₹" + strategy.calculate(baseFare));
+    }
+
+    // Command Pattern
+    class Command { execute() {} }
+    class BookRide extends Command { execute() { log("Ride booked successfully!"); } }
+    class CancelRide extends Command { execute() { log("Ride canceled."); } }
+    class RateRide extends Command { execute() { log("Ride rated ★★★★☆"); } }
+    function executeCommand(action) {
+      let cmd = action === "book" ? new BookRide() : action === "cancel" ? new CancelRide() : new RateRide();
+      cmd.execute();
+    }
+  </script>
+</body>
+</html>
