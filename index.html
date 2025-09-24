@@ -1,80 +1,228 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Ride Hailing App Demo</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ride-hailing — Patterns Demo (Observer, Strategy, Command)</title>
   <style>
-    body { font-family: Arial, sans-serif; margin: 20px; }
-    h2 { color: #333; }
-    button { margin: 5px; padding: 8px 12px; }
-    .log { margin-top: 20px; padding: 10px; border: 1px solid #ccc; background: #f9f9f9; height: 200px; overflow-y: auto; }
+    body{font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial;max-width:980px;margin:24px auto;padding:16px;color:#111}
+    header{display:flex;gap:12px;align-items:center}
+    h1{font-size:1.4rem;margin:0}
+    .card{border:1px solid #e3e3e3;border-radius:10px;padding:12px;margin:12px 0;box-shadow:0 6px 18px rgba(0,0,0,0.03)}
+    .row{display:flex;gap:12px;align-items:center}
+    button{padding:8px 12px;border-radius:8px;border:1px solid #ccc;background:#fff;cursor:pointer}
+    input, select{padding:6px;border-radius:6px;border:1px solid #ddd}
+    pre{background:#f7f7f7;padding:8px;border-radius:6px;overflow:auto}
+    .log{height:160px;overflow:auto;background:#0f1720;color:#e6fffa;padding:8px;border-radius:6px}
+    .muted{color:#666;font-size:.9rem}
   </style>
 </head>
 <body>
-  <h2>Ride Hailing App (Observer + Strategy + Command)</h2>
+  <header>
+    <h1>Ride-hailing Patterns — Live Demo</h1>
+    <div class="muted">Observer · Strategy · Command (HTML + JS)</div>
+  </header>
 
-  <div>
-    <h3>Observer Pattern (Driver Notifications)</h3>
-    <button onclick="rideRequest()">Request Ride</button>
-    <button onclick="driverAccept()">Driver Accepts</button>
-    <button onclick="driverCancel()">Driver Cancels</button>
-  </div>
+  <section class="card">
+    <h2>Entities</h2>
+    <div class="row">
+      <label>Rider name: <input id="riderName" value="Alice"></label>
+      <label>Driver name: <input id="driverName" value="Bob"></label>
+      <label>Distance (km): <input id="distance" type="number" step="0.1" value="12.5" style="width:90px"></label>
+      <label>Base fare: <input id="baseFare" type="number" step="1" value="50" style="width:90px"></label>
+    </div>
+  </section>
 
-  <div>
-    <h3>Strategy Pattern (Fare Calculation)</h3>
-    <select id="fareStrategy">
-      <option value="normal">Normal Fare</option>
-      <option value="surge">Surge Pricing</option>
-      <option value="discount">Discount Fare</option>
-    </select>
-    <button onclick="calculateFare()">Calculate Fare</button>
-  </div>
+  <section class="card">
+    <h2>Strategy — Fare Calculation</h2>
+    <div class="row">
+      <select id="fareStrategy">
+        <option value="normal">Normal Fare</option>
+        <option value="surge">Surge (1.5x)</option>
+        <option value="discount">Discount (20%)</option>
+      </select>
+      <button id="calcFare">Calculate Fare</button>
+      <div id="fareResult" style="margin-left:auto;font-weight:700"></div>
+    </div>
+  </section>
 
-  <div>
-    <h3>Command Pattern (Ride Operations)</h3>
-    <button onclick="executeCommand('book')">Book Ride</button>
-    <button onclick="executeCommand('cancel')">Cancel Ride</button>
-    <button onclick="executeCommand('rate')">Rate Ride</button>
-  </div>
+  <section class="card">
+    <h2>Observer — Notifications</h2>
+    <div class="row">
+      <button id="createRequest">Create Ride Request</button>
+      <button id="driverAccept">Driver Accepts</button>
+      <button id="driverCancel">Driver Cancels</button>
+      <div id="requestInfo" style="margin-left:auto" class="muted">No active request</div>
+    </div>
+    <p class="muted">When the driver accepts/cancels, the rider (observer) is notified instantly.</p>
+  </section>
 
-  <div class="log" id="log"></div>
+  <section class="card">
+    <h2>Command — Actions (book / cancel / rate)</h2>
+    <div class="row">
+      <button id="bookRide">Book Ride (Command)</button>
+      <button id="cancelRide">Cancel Ride (Command)</button>
+      <label>Rating: <select id="rating"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label>
+      <button id="rateRide">Rate Ride</button>
+      <div style="margin-left:auto" class="muted">Last ride id: <span id="lastRide">—</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Console / Log</h2>
+    <div id="log" class="log"></div>
+  </section>
 
   <script>
-    function log(message) {
-      const logDiv = document.getElementById("log");
-      logDiv.innerHTML += message + "<br>";
-      logDiv.scrollTop = logDiv.scrollHeight;
+    /* ------------------ Utilities ------------------ */
+    const logEl = document.getElementById('log');
+    function log(...args){
+      const now = new Date().toLocaleTimeString();
+      logEl.innerText = (now + ' | ' + args.join(' ')) + '\n' + logEl.innerText;
     }
 
-    // Observer Pattern
-    class RideRequest { constructor() { this.observers = []; } addObserver(o) { this.observers.push(o); } notify(e) { this.observers.forEach(o => o.update(e)); } }
-    class Rider { update(e) { log("Rider notified: " + e); } }
-    const ride = new RideRequest(); const rider = new Rider(); ride.addObserver(rider);
-    function rideRequest() { log("Ride requested... waiting for driver"); }
-    function driverAccept() { ride.notify("Driver accepted the ride"); }
-    function driverCancel() { ride.notify("Driver canceled the ride"); }
-
-    // Strategy Pattern
-    class FareStrategy { calculate(base) { return base; } }
-    class NormalFare extends FareStrategy { calculate(base) { return base; } }
-    class SurgeFare extends FareStrategy { calculate(base) { return base * 2; } }
-    class DiscountFare extends FareStrategy { calculate(base) { return base * 0.8; } }
-    function calculateFare() {
-      const baseFare = 100;
-      const type = document.getElementById("fareStrategy").value;
-      let strategy = type === "surge" ? new SurgeFare() : type === "discount" ? new DiscountFare() : new NormalFare();
-      log("Fare calculated: ₹" + strategy.calculate(baseFare));
+    /* ------------------ Observer Pattern ------------------ */
+    class Observer { update(msg){} }
+    class Subject {
+      constructor(){ this.observers = new Set(); }
+      addObserver(o){ this.observers.add(o); }
+      removeObserver(o){ this.observers.delete(o); }
+      notifyObservers(msg){ for(const o of this.observers) o.update(msg); }
     }
 
-    // Command Pattern
-    class Command { execute() {} }
-    class BookRide extends Command { execute() { log("Ride booked successfully!"); } }
-    class CancelRide extends Command { execute() { log("Ride canceled."); } }
-    class RateRide extends Command { execute() { log("Ride rated ★★★★☆"); } }
-    function executeCommand(action) {
-      let cmd = action === "book" ? new BookRide() : action === "cancel" ? new CancelRide() : new RateRide();
-      cmd.execute();
+    class Rider extends Observer {
+      constructor(name){ super(); this.name = name; }
+      update(msg){ log(`Rider(${this.name}) received: ${msg}`); }
+      toString(){ return `Rider(${this.name})`; }
     }
+
+    class RideRequest extends Subject {
+      constructor(id, rider, pickup, drop){ super(); this.id = id; this.rider = rider; this.pickup = pickup; this.drop = drop; this.addObserver(rider); }
+      info(){ return `Req#${this.id} ${this.pickup}->${this.drop}`; }
+    }
+
+    class Driver {
+      constructor(name){ this.name = name; }
+      accept(req){ req.notifyObservers(`Driver ${this.name} accepted ride ${req.info()}`); }
+      cancel(req){ req.notifyObservers(`Driver ${this.name} cancelled ride ${req.info()}`); }
+    }
+
+    /* ------------------ Strategy Pattern ------------------ */
+    class FareStrategy { calculate(distance, baseFare){ return baseFare + distance * 10; } }
+    class NormalFare extends FareStrategy { calculate(distance, baseFare){ return baseFare + distance * 10; } }
+    class SurgeFare extends FareStrategy { constructor(mult){ super(); this.mult = mult; } calculate(d,b){ return (b + d*10) * this.mult; } }
+    class DiscountFare extends FareStrategy { constructor(percent){ super(); this.p = percent; } calculate(d,b){ const f = b + d*10; return f * (1 - this.p/100); } }
+
+    class FareCalculator {
+      constructor(strategy){ this.strategy = strategy; }
+      setStrategy(s){ this.strategy = s; }
+      calculate(distance, baseFare){ return this.strategy.calculate(distance, baseFare); }
+    }
+
+    /* ------------------ Command Pattern ------------------ */
+    class Command { execute(){} undo(){} }
+
+    // Receiver
+    class RideService {
+      constructor(){ this.rides = new Map(); this._id = 1000; }
+      createRide(request, driver, fare){ const id = this._id++; const r = {id, request, driver, fare, status:'ONGOING'}; this.rides.set(id, r); log(`RideService: created ride ${id} fare=${fare}`); return r; }
+      cancelRide(rideId, reason){ const r = this.rides.get(rideId); if(!r) { log('RideService: no ride ' + rideId); return; } r.status='CANCELLED'; log(`RideService: ride ${rideId} cancelled (${reason})`); }
+      rateRide(rideId, rating){ const r = this.rides.get(rideId); if(!r){ log('RideService: no ride ' + rideId); return; } r.rating = rating; r.status='COMPLETED'; log(`RideService: ride ${rideId} rated ${rating}`); }
+    }
+
+    class BookRideCommand extends Command {
+      constructor(receiver, request, driver, fare){ super(); this.receiver = receiver; this.request = request; this.driver = driver; this.fare = fare; this.created = null; }
+      execute(){ this.created = this.receiver.createRide(this.request, this.driver, this.fare); }
+      undo(){ if(this.created) this.receiver.cancelRide(this.created.id, 'undo-book'); }
+    }
+
+    class CancelRideCommand extends Command { constructor(receiver, rideId, reason){ super(); this.receiver = receiver; this.rideId = rideId; this.reason = reason; } execute(){ this.receiver.cancelRide(this.rideId, this.reason); } }
+    class RateRideCommand extends Command { constructor(receiver, rideId, rating){ super(); this.receiver = receiver; this.rideId = rideId; this.rating = rating; } execute(){ this.receiver.rateRide(this.rideId, this.rating); } }
+
+    // Invoker (simple)
+    class Controller {
+      constructor(){ this.history = []; }
+      invoke(cmd){ cmd.execute(); this.history.push(cmd); }
+      undoLast(){ const c = this.history.pop(); if(c && typeof c.undo === 'function') c.undo(); }
+    }
+
+    /* ------------------ Wire up UI ------------------ */
+    let currentRequest = null;
+    let lastRideId = null;
+
+    const riderNameEl = document.getElementById('riderName');
+    const driverNameEl = document.getElementById('driverName');
+    const distanceEl = document.getElementById('distance');
+    const baseFareEl = document.getElementById('baseFare');
+    const fareStrategyEl = document.getElementById('fareStrategy');
+    const fareResultEl = document.getElementById('fareResult');
+    const requestInfoEl = document.getElementById('requestInfo');
+    const lastRideEl = document.getElementById('lastRide');
+
+    const rideService = new RideService();
+    const controller = new Controller();
+
+    document.getElementById('calcFare').addEventListener('click', ()=>{
+      const d = parseFloat(distanceEl.value || 0);
+      const b = parseFloat(baseFareEl.value || 0);
+      const sel = fareStrategyEl.value;
+      let strategy = new NormalFare();
+      if(sel==='surge') strategy = new SurgeFare(1.5);
+      if(sel==='discount') strategy = new DiscountFare(20);
+      const calc = new FareCalculator(strategy);
+      const fare = calc.calculate(d,b).toFixed(2);
+      fareResultEl.innerText = '\u20B9 ' + fare; // rupee symbol
+      log('Fare calc -> ' + fare);
+    });
+
+    document.getElementById('createRequest').addEventListener('click', ()=>{
+      const rider = new Rider(riderNameEl.value || 'Rider');
+      const req = new RideRequest(Math.floor(Math.random()*900)+100, rider, 'Pickup', 'Drop');
+      currentRequest = req;
+      requestInfoEl.innerText = req.info();
+      log('Created ' + req.info());
+    });
+
+    document.getElementById('driverAccept').addEventListener('click', ()=>{
+      if(!currentRequest){ log('No request to accept'); return; }
+      const driver = new Driver(driverNameEl.value || 'Driver');
+      driver.accept(currentRequest);
+    });
+
+    document.getElementById('driverCancel').addEventListener('click', ()=>{
+      if(!currentRequest){ log('No request to cancel'); return; }
+      const driver = new Driver(driverNameEl.value || 'Driver');
+      driver.cancel(currentRequest);
+    });
+
+    document.getElementById('bookRide').addEventListener('click', ()=>{
+      if(!currentRequest){ log('create a request first'); return; }
+      const driver = new Driver(driverNameEl.value || 'Driver');
+      // compute fare using current strategy selection
+      const d = parseFloat(distanceEl.value||0); const b = parseFloat(baseFareEl.value||0);
+      let strat = new NormalFare(); if(fareStrategyEl.value==='surge') strat = new SurgeFare(1.5); if(fareStrategyEl.value==='discount') strat = new DiscountFare(20);
+      const fare = new FareCalculator(strat).calculate(d,b).toFixed(2);
+      const cmd = new BookRideCommand(rideService, currentRequest, driver, fare);
+      controller.invoke(cmd);
+      lastRideId = cmd.created ? cmd.created.id : null;
+      lastRideEl.innerText = lastRideId || '—';
+    });
+
+    document.getElementById('cancelRide').addEventListener('click', ()=>{
+      if(!lastRideId){ log('no last ride to cancel'); return; }
+      const cmd = new CancelRideCommand(rideService, lastRideId, 'User requested');
+      controller.invoke(cmd);
+    });
+
+    document.getElementById('rateRide').addEventListener('click', ()=>{
+      if(!lastRideId){ log('no last ride to rate'); return; }
+      const rating = parseInt(document.getElementById('rating').value,10);
+      const cmd = new RateRideCommand(rideService, lastRideId, rating);
+      controller.invoke(cmd);
+    });
+
+    // initial message
+    log('Demo ready — create a request to start');
   </script>
 </body>
 </html>
